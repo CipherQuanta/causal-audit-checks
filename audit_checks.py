@@ -103,7 +103,7 @@ def audit_utc_continuity(
         if not gaps.empty
         else 0
     )
-    max_gap = float(gaps.max()) if not gaps.empty else float(expected_freq_seconds)
+    max_gap = float(gaps.max()) if not gaps.empty else 0.0
 
     return ContinuityReport(
         total_rows=len(ts),
@@ -199,8 +199,13 @@ def _run_synthetic_demo() -> None:
     gapped_bars = pd.Series(list(base_bars[:5]) + list(base_bars[9:]))
     continuity = audit_utc_continuity(gapped_bars, expected_freq_seconds=60)
 
-    # 2. MTF look-ahead check: 15m decisions referencing an unclosed H1 bar.
-    ltf_ts = pd.Series(pd.date_range("2026-11-01 00:05:00", periods=4, freq="15min", tz="UTC"))
+    # 2. MTF look-ahead check: mix unclosed H1 references with a post-close decision.
+    ltf_ts = pd.Series([
+        pd.Timestamp("2026-11-01 00:15:00", tz="UTC"),
+        pd.Timestamp("2026-11-01 00:45:00", tz="UTC"),
+        pd.Timestamp("2026-11-01 01:00:00", tz="UTC"),
+        pd.Timestamp("2026-11-01 01:15:00", tz="UTC"),
+    ])
     htf_close_ts = pd.Series([pd.Timestamp("2026-11-01 01:00:00", tz="UTC")] * 4)
     lookahead = audit_mtf_lookahead(ltf_ts, htf_close_ts)
 
